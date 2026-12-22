@@ -70,21 +70,23 @@ function enlazar_(fn) {
   return cambios;
 }
 
-/** Trae a Drive los comprobantes que siguen en la página web anterior. Se puede repetir: salta los que ya trajo. */
+/** Trae a Drive los comprobantes que siguen en la página web anterior. Se puede repetir: aprovecha los que ya trajo y guarda el avance por tandas. */
 function importarEnlaces() {
-  var pend = {}, carpeta = carpeta_('COMPROBANTES'), inicio = Date.now(), url = {}, caidos = 0;
+  var pend = {}, carpeta = carpeta_('COMPROBANTES'), inicio = Date.now(), ya = {}, it = carpeta.getFiles(), listos = {}, caidos = 0, traidos = 0, n = 0;
+  while (it.hasNext()) { var x = it.next(); ya[x.getName().replace(/\.\w+$/, '')] = x.getId(); }
   filas_('MOVIMIENTOS').forEach(function (f) { var u = txt_(f[9]); if (/^https?:\/\//.test(u) && !/google\.com/.test(u)) (pend[u] = pend[u] || []).push(txt_(f[0])); });
-  var L = Object.keys(pend);
+  var guardar = function () { if (Object.keys(listos).length) { n += enlazar_(function (v) { return listos[v]; }); SpreadsheetApp.flush(); listos = {}; } };
+  var L = Object.keys(pend).filter(function (u) { var id = ya[pend[u].join(' ')]; if (id) listos[u] = urlArchivo_(id); return !id; });
+  guardar();
   for (var i = 0; i < L.length && Date.now() - inicio < 270000; i += 15) {
     var tanda = L.slice(i, i + 15), res;
     try { res = UrlFetchApp.fetchAll(tanda.map(function (u) { return {url: encodeURI(decodeURI(u)), muteHttpExceptions: true, followRedirects: true}; })); } catch (e) { console.warn('Tanda ' + i + ': ' + e); continue; }
     res.forEach(function (r, j) {
       var b = r.getResponseCode() === 200 ? r.getBlob() : null, mime = b ? String(b.getContentType()).split(';')[0] : '';
       if (!MIMES_OK[mime]) { caidos++; return; }
-      url[tanda[j]] = urlArchivo_(carpeta.createFile(b.setName(pend[tanda[j]].join(' ') + '.' + MIMES_OK[mime])).getId());
+      listos[tanda[j]] = urlArchivo_(carpeta.createFile(b.setName(pend[tanda[j]].join(' ') + '.' + MIMES_OK[mime])).getId()); traidos++;
     });
+    guardar();
   }
-  var n = enlazar_(function (v) { return url[v]; });
-  console.log('Direcciones: ' + L.length + '. Traídas: ' + Object.keys(url).length + '. No disponibles: ' + caidos + '. Movimientos enlazados: ' + n + '.');
-  return {direcciones: L.length, traidas: Object.keys(url).length, caidas: caidos, movimientos: n};
+  console.log('Direcciones: ' + Object.keys(pend).length + '. Traídas ahora: ' + traidos + '. No disponibles: ' + caidos + '. Movimientos enlazados: ' + n + '.');
 }

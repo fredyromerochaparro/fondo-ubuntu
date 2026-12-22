@@ -57,16 +57,17 @@ function leerComprobante(texto, cuenta) {
   if (!f) { p = low.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/); if (p) f = [+p[3], +p[2], +p[1]]; }
   if (f && f[1] >= 1 && f[1] <= 12 && f[2] >= 1 && f[2] <= 31) res.fecha = f[0] + '-' + dosD_(f[1]) + '-' + dosD_(f[2]);
   // Referencia: primero las formas propias de cada banco (el OCR suele separar los rótulos de sus valores), luego los rótulos y, si no, el número más largo.
-  var refs = [/\b(\d{8,}ENT\d{6,})\b/i, /comprobante[^\n]*\n?\s*(\d{20,})/i, /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-?\s*[0-9a-f]{12})\b/i,
+  var sinEquipo = t.replace(/identificador\s+(?:del?\s+)?dispositivo[\s\S]*$/i, '');
+  var refs = [/\b(\d{8,}ENT\d{2,}(?:\s*\n\s*\d{6,})?)\b/i, /autorizaci[oó]n\s*[:\n ]\s*(\d{12,}(?:\s+\d{6,})?)\b/i, /comprobante[^\n]*\n?\s*(\d{20,})/i, /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-?\s*[0-9a-f]{12})\b/i,
     /referencia(?:\s*no\.?)?\s*[:\n ]\s*([A-Z0-9][A-Z0-9-]{5,})/i, /comprobante\s*no\.?\s*[:\n ]?\s*([A-Z0-9]{6,})/i,
     /n[uú]mero de (?:aprobaci[oó]n|transacci[oó]n|comprobante)\s*[:\n ]\s*([A-Z0-9-]{5,})/i, /nro\.? de opera\S*\s*[:\n ]?\s*([0-9A-Z]{8,})/i,
     /autorizaci[oó]n\s*[:\n ]\s*([0-9]{8,})/i, /id transacci[oó]n\s*[:\n ]\s*([0-9A-Z]{8,})/i,
-    /de aprobaci[oó]n[\s\S]{0,20}?\b(\d{6,12})\b/i, /n[ro]+\.? de transacci[oó]n[\s\S]{0,30}?\b(\d{6,9})\b/i];
+    /de aprobaci[oó]n[\s\S]{0,20}?\b(\d{6,12})\b/i, /n[ro]+\.? de transacci[oó]n[\s\S]{0,30}?\b(\d{6,9})\b/i, /transaction number[\s\S]{0,60}?\b(\d{6,9})\b/i];
   for (var i = 0; i < refs.length && !res.referencia; i++) {
-    var x = t.match(refs[i]), r = x ? x[1].replace(/\s/g, '').slice(0, 60) : '';
+    var x = sinEquipo.match(refs[i]), r = x ? x[1].replace(/\s/g, '').slice(0, 60) : '';
     if (/\d{3}/.test(r) || /^[A-Z]{2}\w{8,}$/.test(r)) res.referencia = r;
   }
-  if (!res.referencia) res.referencia = (t.match(/\d{14,}/g) || []).sort(function (a, b) { return b.length - a.length; })[0] || '';
+  if (!res.referencia) res.referencia = (sinEquipo.match(/\d{14,}/g) || []).sort(function (a, b) { return b.length - a.length; })[0] || '';
   // ¿Fue a la cuenta del fondo? Se busca la llave, el número de cuenta o el nombre del titular (los bancos suelen taparlo con asteriscos).
   if (cuenta && t.trim()) {
     var plano = low.replace(/[^a-z0-9@*]/g, ''), ok = false;
