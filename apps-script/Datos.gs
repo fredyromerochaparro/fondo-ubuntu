@@ -382,7 +382,7 @@ function recalcular() {
       r.prestamos.slice().sort(function (a, b) { return (pos[a.estado] - pos[b.estado]) || (b.p.no - a.p.no); }).map(function (x) {
         return [x.p.no, nombres[x.p.asociadoId] || x.p.asociadoId, F(x.p.fecha), x.p.monto, x.p.tipo, x.cuotas.length, x.cuotasPagadas, x.estado, x.diasMora, x.valorVencido,
           x.capitalPendiente, x.saldoTotal, x.proxima ? F(x.proxima.vence) : '', x.proxima ? x.proxima.pendiente : '', x.interesesCobrados, x.desembolsado];
-      }), {pesos: [4, 10, 11, 12, 14, 15, 16], fechas: [3, 13], colEstado: 8, congelar: 2, anchos: [50, 270, 90, 110, 170, 70, 70, 190, 70, 110, 120, 110, 95, 110, 110, 115]});
+      }), {pesos: [4, 10, 11, 12, 14, 15, 16], fechas: [3, 13], colEstado: 8, congelar: 2, anchos: [50, 270, 90, 110, 170, 80, 90, 190, 75, 110, 120, 110, 95, 110, 115, 130]});
 
     var cuotas = [];
     r.prestamos.slice().sort(function (a, b) { return b.p.no - a.p.no; }).forEach(function (x) {
