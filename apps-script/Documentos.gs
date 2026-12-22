@@ -196,8 +196,9 @@ function accPlanPdf_(d, ses) {
 
 function h_(s) { return txt_(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function tablaHtml_(enc, filas) {
-  return '<table><tr>' + enc.map(function (e) { return '<th>' + h_(e) + '</th>'; }).join('') + '</tr>' +
-    filas.map(function (f) { return '<tr>' + f.map(function (v) { return '<td' + (/^-?\$/.test(String(v)) ? ' class="n"' : '') + '>' + h_(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+  var esValor = function (v) { return /^[-−]?\$/.test(String(v)); };
+  return '<table><tr>' + enc.map(function (e, i) { return '<th' + (filas.length && esValor(filas[0][i]) ? ' class="n"' : '') + '>' + h_(e) + '</th>'; }).join('') + '</tr>' +
+    filas.map(function (f) { return '<tr>' + f.map(function (v) { return '<td' + (esValor(v) ? ' class="n"' : '') + '>' + h_(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
 }
 /** Logo para los PDF: se toma de la app y se guarda en caché. Si no se puede traer, el PDF sale sin logo. */
 function logoPdf_() {
@@ -206,11 +207,19 @@ function logoPdf_() {
     try { var r = UrlFetchApp.fetch(u.replace(/\/?$/, '/') + 'iconos/logo-pdf.png', {muteHttpExceptions: true}); d = r.getResponseCode() === 200 ? Utilities.base64Encode(r.getBlob().getBytes()) : ''; } catch (e) { d = ''; }
     c.put('logo', d, d ? 21600 : 600);
   }
-  return d ? '<p style="text-align:center"><img width="150" src="data:image/png;base64,' + d + '"></p>' : '';
+  return d ? '<p style="margin:0 0 14pt"><img width="150" src="data:image/png;base64,' + d + '"></p>' : '';
 }
 function pdf_(cuerpo) {
   return HtmlService.createHtmlOutput('<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:11pt;color:#1a1d36}h1{font-size:18pt;color:#2b3480;margin:0 0 4pt}h2{font-size:12.5pt;color:#2b3480;margin:16pt 0 4pt}' +
-    'table{border-collapse:collapse;width:100%}th{background:#2b3480;color:#fff;text-align:left;padding:5pt;font-size:10pt}td{padding:4.5pt 5pt;border-bottom:0.5pt solid #d2d8f1;font-size:10pt}td.n{text-align:right}p{margin:4pt 0}</style></head><body>' + logoPdf_() + cuerpo + '</body></html>').getAs('application/pdf');
+    'table{border-collapse:collapse;width:100%}th{color:#2b3480;border-bottom:1.5pt solid #2b3480;text-align:left;padding:5pt;font-size:10pt}td{padding:4.5pt 5pt;border-bottom:0.5pt solid #d2d8f1;font-size:10pt}td.n,th.n{text-align:right}p{margin:4pt 0}</style></head><body>' + logoPdf_() + cuerpo + '</body></html>').getAs('application/pdf');
+}
+
+/** Nombre de un movimiento como lo ve el asociado en la app. */
+function nombreMov_(m) {
+  var de = m.periodo ? ' de ' + nombrePeriodo(m.periodo).toLowerCase() : '';
+  var N = {'AHORRO': 'Ahorro' + de, 'ADMINISTRACIÓN': 'Administración' + de, 'MULTA': 'Multa' + de, 'CUOTA PRÉSTAMO': 'Cuota del préstamo ' + m.prestamo, 'ABONO A CAPITAL': 'Abono a capital, préstamo ' + m.prestamo,
+    'DESEMBOLSO PRÉSTAMO': 'Desembolso del préstamo ' + m.prestamo, 'ANTICIPO': 'Dinero entregado, por devolver', 'DEVOLUCIÓN ANTICIPO': 'Devolución al fondo', 'DISTRIBUCIÓN UTILIDADES': 'Entrega de utilidades', 'RETIRO / LIQUIDACIÓN': 'Retiro del fondo', 'PAGO ADMINISTRACIÓN': 'Pago por administrar'};
+  var t = txt_(m.tipo); return N[t] || t.charAt(0) + t.slice(1).toLowerCase();
 }
 
 /** Estado de cuenta de un asociado en PDF. */
@@ -222,10 +231,11 @@ function accEstadoCuentaPdf_(d, ses) {
   var pend = [];
   (e.ahorros[id] || []).forEach(function (p) { var f = Math.max(0, p.obligacion - p.pagado) + p.adminPendiente; if (/VENCIDO|POR PAGAR|^PARCIAL/.test(p.estado) && f > 0) pend.push(['Ahorro de ' + nombrePeriodo(p.periodo).toLowerCase(), fechaLarga_(p.vence), pesosTxt_(f)]); });
   vig.forEach(function (p) { p.cuotas.forEach(function (c) { if (c.pendiente > 0 && (/VENCIDA/.test(c.estado) || (p.proxima && p.proxima.n === c.n))) pend.push(['Cuota ' + c.n + ' del préstamo ' + p.no, fechaLarga_(c.vence), pesosTxt_(c.pendiente)]); }); });
+  if (a.anticipo > 0.5) pend.push(['Dinero del fondo por devolver', '', pesosTxt_(a.anticipo)]);
   var html = '<h1>' + h_(e.cfg.nombre) + '</h1><p><b>Estado de cuenta de ' + h_(a.nombre) + '</b><br>Al ' + fechaLarga_(e.hoy) + '. ' + a.cupos + (a.cupos === 1 ? ' cupo' : ' cupos') + '.</p>' +
     tablaHtml_(['Concepto', 'Valor'], [['Ahorros', pesosTxt_(a.ahorros)], ['Utilidades', pesosTxt_(a.utilidades)], ['Capital en el fondo', pesosTxt_(a.acumulado)], ['Deuda por préstamos (capital)', pesosTxt_(a.deudaCapital)], ['Respaldo disponible', pesosTxt_(a.disponible)]]) +
     '<h2>Por pagar</h2>' + (pend.length ? tablaHtml_(['Concepto', 'Vence', 'Valor'], pend) : '<p>No tiene pagos pendientes.</p>') +
-    (vig.length ? '<h2>Préstamos vigentes</h2>' + tablaHtml_(['No.', 'Fecha', 'Monto', 'Cuotas pagadas', 'Saldo', 'Estado'], vig.map(function (p) { return [p.no, fechaLarga_(p.fecha), pesosTxt_(p.monto), p.cuotasPagadas + ' de ' + p.totalCuotas, pesosTxt_(p.saldo), p.estado.toLowerCase()]; })) : '') +
-    '<h2>Últimos movimientos</h2>' + tablaHtml_(['Fecha', 'Movimiento', 'Valor'], mov.map(function (m) { return [fechaLarga_(m.fecha), m.tipo.toLowerCase() + (m.prestamo ? ' ' + m.prestamo : '') + (m.periodo ? ', ' + nombrePeriodo(m.periodo).toLowerCase() : ''), pesosTxt_(m.valor)]; }));
+    (vig.length ? '<h2>Préstamos vigentes</h2>' + tablaHtml_(['No.', 'Fecha', 'Monto', 'Cuotas pagadas', 'Saldo', 'Estado'], vig.map(function (p) { return [p.no, fechaLarga_(p.fecha), pesosTxt_(p.monto), p.cuotasPagadas + ' de ' + p.totalCuotas, pesosTxt_(p.saldo), p.diasMora > 0 ? 'En mora, ' + p.diasMora + ' días' : p.estado === 'POR VENCER' ? 'Vence pronto' : 'Al día']; })) : '') +
+    '<h2>Últimos movimientos</h2>' + tablaHtml_(['Fecha', 'Movimiento', 'Valor'], mov.map(function (m) { return [fechaLarga_(m.fecha), nombreMov_(m), (TIPOS[m.tipo] && TIPOS[m.tipo].sentido < 0 ? '−' : '') + pesosTxt_(m.valor)]; }));
   return {nombre: 'Estado de cuenta ' + a.corto + ' ' + e.hoy + '.pdf', mime: 'application/pdf', datos: Utilities.base64Encode(pdf_(html).getBytes())};
 }
