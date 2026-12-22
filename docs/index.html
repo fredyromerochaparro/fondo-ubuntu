@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Fondo Ubuntu</title>
+<meta name="description" content="Consulta tu ahorro, tus préstamos y reporta tus pagos.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4b1a3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fondo Ubuntu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="preload" href="fuentes/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<svg width="0" height="0" class="fuera" aria-hidden="true"><defs>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.500 7M6 9.500V20h4.500v-5.500h3V20H18V9.500"/></symbol>
+  <symbol id="i-prestamos" viewBox="0 0 24 24"><path d="M6 3.500h9l4 4V20.500H6zM14.500 3.500V8H19M9 12h7M9 16h5"/></symbol>
+  <symbol id="i-pagar" viewBox="0 0 24 24"><path d="M12 15.500V4.500M7.500 9 12 4.500 16.500 9M4.500 14.500v5h15v-5"/></symbol>
+  <symbol id="i-fondo" viewBox="0 0 24 24"><path d="M12 3.500v4M12 16.500v4M3.500 12h4M16.500 12h4M6 6l2.800 2.800M15.200 15.200 18 18M6 18l2.800-2.800M15.200 8.800 18 6"/></symbol>
+  <symbol id="i-cuenta" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.8-3.700 3.800-5.500 7.500-5.500s6.700 1.800 7.500 5.500"/></symbol>
+  <symbol id="i-gestion" viewBox="0 0 24 24"><path d="M5 4h14v16.500H5zM5 9h14M10 9v11.500"/></symbol>
+  <symbol id="i-sigue" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><path d="M9 8.500h11v12H9zM15 8.500v-5H4v12h5"/></symbol>
+  <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 7.500h3.500L9 5h6l1.500 2.500H20v12H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/></symbol>
+  <symbol id="i-archivo" viewBox="0 0 24 24"><path d="M6 3.500h8.500L19 8v12.500H6zM14 3.500V8.500H19"/></symbol>
+  <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 14.500V3.500M8 7l4-3.500L16 7M7 10.500H5v10h14v-10h-2"/></symbol>
+  <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M12 4c4.700 0 8.500 3.200 8.500 7.200s-3.800 7.200-8.500 7.200c-1 0-2-.1-2.900-.4L4.500 20l1.300-3.600C4.300 15 3.500 13.200 3.500 11.200 3.500 7.200 7.300 4 12 4z"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9.500v-5M8 19.500v-5"/></symbol>
+</defs></svg>
+<header id="cabeza" hidden></header>
+<main id="vista" tabindex="-1"><p class="cargando">Abriendo…</p></main>
+<nav id="pestanas" aria-label="Secciones" hidden></nav>
+<dialog id="hoja"></dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+<noscript><p class="cargando">Esta app necesita JavaScript.</p></noscript>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="gestion.js"></script>
+<script src="arranque.js"></script>
+</body>
+</html>
