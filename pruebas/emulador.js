@@ -11,20 +11,30 @@ class Rango {
   setValues(v) {
     if (v.length !== this.nr || v.some(f => f.length !== this.nc)) throw new Error('setValues: ' + v.length + '×' + (v[0] || []).length + ' en un rango de ' + this.nr + '×' + this.nc + ' (' + this.h.nombre + ')');
     if (this.r + this.nr - 1 > this.h.filas || this.c + this.nc - 1 > this.h.cols) throw new Error('Fuera de la hoja ' + this.h.nombre);
+    v.forEach((f, i) => f.forEach((x, j) => this.h.validar(this.r + i, this.c + j, x)));
     v.forEach((f, i) => { const k = this.r - 1 + i, fila = this.h.d[k] = this.h.d[k] || []; f.forEach((x, j) => { fila[this.c - 1 + j] = typeof x === 'string' && x[0] === "'" ? x.slice(1) : x; }); });
     return this;
   }
   setValue(v) { return this.setValues([[v]]); }
   setBackgrounds(v) { if (v.length !== this.nr || v[0].length !== this.nc) throw new Error('setBackgrounds: tamaño'); return this; }
 }
-lista('setNumberFormat setFontWeight setBackground setFontColor setWrap setWrapStrategy setVerticalAlignment setHorizontalAlignment setFontSize setFontStyle setDataValidation').forEach(m => { Rango.prototype[m] = function () { return this; }; });
+lista('setNumberFormat setFontWeight setBackground setFontColor setWrap setWrapStrategy setVerticalAlignment setHorizontalAlignment setFontSize setFontStyle').forEach(m => { Rango.prototype[m] = function () { return this; }; });
+Rango.prototype.setDataValidation = function (regla) { this.h.reglas = this.h.reglas.filter(x => !(x.r === this.r && x.c === this.c && x.nr === this.nr && x.nc === this.nc)); if (regla) this.h.reglas.push({r: this.r, c: this.c, nr: this.nr, nc: this.nc, regla}); return this; };
 class Hoja {
-  constructor(n) { this.nombre = n; this.d = []; this.filas = 1000; this.cols = 26; }
+  constructor(n) { this.nombre = n; this.d = []; this.filas = 1000; this.cols = 26; this.reglas = []; }
+  validar(r, c, x) {
+    if (x === '' || x === null || x === undefined) return;
+    this.reglas.forEach(g => {
+      if (r < g.r || c < g.c || r >= g.r + g.nr || c >= g.c + g.nc || g.regla.libre) return;
+      const permitidos = g.regla.lista || g.regla.rango.getValues().map(f => String(f[0]));
+      if (!permitidos.includes(String(x))) throw new Error('Validación de datos en ' + this.nombre + ' fila ' + r + ' columna ' + c + ': ' + x);
+    });
+  }
   getName() { return this.nombre; }
   getMaxRows() { return this.filas; } getMaxColumns() { return this.cols; }
   insertRowsAfter(_, n) { this.filas += n; } insertColumnsAfter(_, n) { this.cols += n; }
   getLastRow() { let n = this.d.length; while (n > 0 && !(this.d[n - 1] || []).some(v => v !== '' && v !== null && v !== undefined)) n--; return n; }
-  getRange(r, c, nr, nc) { return typeof r === 'string' ? new Rango(this, 2, 1, 10, 1) : new Rango(this, r, c, nr === undefined ? 1 : nr, nc === undefined ? 1 : nc); }
+  getRange(r, c, nr, nc) { return typeof r === 'string' ? new Rango(this, 2, 1, 199, 1) : new Rango(this, r, c, nr === undefined ? 1 : nr, nc === undefined ? 1 : nc); }
   appendRow(f) { this.getRange(this.getLastRow() + 1, 1, 1, f.length).setValues([f]); return this; }
   clear() { this.d = []; return this; }
   getProtections() { return []; } protect() { return {setDescription() { return this; }, setWarningOnly() { return this; }}; }
@@ -44,7 +54,7 @@ function crear(opciones) {
     createFile: b => archivo(b, c), getFiles: () => iter(Object.values(archivos).filter(f => f.padre === c && !f.basura)), getFilesByName: m => iter(Object.values(archivos).filter(f => f.padre === c && !f.basura && f.getName() === m))}; archivos[id] = c; return c; };
   const raiz = carpeta('SISTEMA CONTABLE');
   archivos.LIBRO = {getParents: () => iter([raiz])};
-  const val = () => { const b = {requireValueInList: () => b, requireValueInRange: () => b, setAllowInvalid: () => b, build: () => ({})}; return b; };
+  const val = () => { const g = {}, b = {requireValueInList: L => { g.lista = Array.from(L).map(String); return b; }, requireValueInRange: r => { g.rango = r; return b; }, setAllowInvalid: v => { g.libre = v; return b; }, build: () => Object.assign({}, g)}; return b; };
   const ctx = {
     console: op.callado ? {log() {}, warn() {}, error() {}} : console,
     SpreadsheetApp: {getActive: () => libro, flush() {}, newDataValidation: val, ProtectionType: {SHEET: 1}, WrapStrategy: {CLIP: 1}},

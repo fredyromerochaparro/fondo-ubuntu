@@ -31,6 +31,7 @@ function cargarDatos_(datos) {
     if (h.getMaxRows() < filas.length + 200) h.insertRowsAfter(h.getMaxRows(), filas.length + 200 - h.getMaxRows());
     var v = filas.map(function (f) { return f.map(function (x, j) { return COLS_FECHA.indexOf(cols[j]) >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(x) ? fechaHoja_(x) : x; }); });
     h.getRange(2, 1, v.length, cols.length).setValues(v);
+    SpreadsheetApp.flush();
   });
   if (datos.bitacora) {
     var hm = libro_().getSheetByName('MIGRACION') || libro_().insertSheet('MIGRACION');
