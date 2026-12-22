@@ -227,7 +227,7 @@ function accEstadoCuentaPdf_(d, ses) {
   var id = ses.control && d.asociado ? txt_(d.asociado) : ses.id, e = estado_(), a = e.asociados.filter(function (x) { return x.id === id; })[0];
   if (!a) throw fallo_('No existe ese asociado.');
   var vig = e.prestamos.filter(function (p) { return p.asociadoId === id && p.estado !== 'PAGADO'; });
-  var mov = e.movimientos.filter(function (m) { return m.asociadoId === id && m.estado === 'VERIFICADO'; }).slice(0, 40);
+  var mov = e.movimientos.filter(function (m) { return m.asociadoId === id && m.estado === 'VERIFICADO'; }).slice(0, 25);
   var pend = [];
   (e.ahorros[id] || []).forEach(function (p) { var f = Math.max(0, p.obligacion - p.pagado) + p.adminPendiente; if (/VENCIDO|POR PAGAR|^PARCIAL/.test(p.estado) && f > 0) pend.push(['Ahorro de ' + nombrePeriodo(p.periodo).toLowerCase(), fechaLarga_(p.vence), pesosTxt_(f)]); });
   vig.forEach(function (p) { p.cuotas.forEach(function (c) { if (c.pendiente > 0 && (/VENCIDA/.test(c.estado) || (p.proxima && p.proxima.n === c.n))) pend.push(['Cuota ' + c.n + ' del préstamo ' + p.no, fechaLarga_(c.vence), pesosTxt_(c.pendiente)]); }); });
