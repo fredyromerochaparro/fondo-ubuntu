@@ -29,6 +29,6 @@ Para entrar al emulador, define los PIN de prueba: `PINES='{"ANA":"481062"}' nod
 2. Ejecuta `instalar` y autoriza los permisos.
 3. Implementa el proyecto como aplicación web: ejecutar como tú, acceso para cualquier persona.
 4. Pega la dirección que termina en `/exec` en `docs/config.js` y publica `docs/` con GitHub Pages.
-5. En la hoja, usa el menú del fondo para darle un PIN a cada persona.
+5. En la hoja, usa el menú del fondo (o Extensiones → Macros) para darle un PIN a cada persona.
 
 La fuente [Gabarito](https://github.com/naipefoundry/gabarito) se distribuye con licencia OFL (`docs/fuentes/LICENCIA-OFL.txt`).
