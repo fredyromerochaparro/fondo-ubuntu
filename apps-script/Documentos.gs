@@ -27,7 +27,7 @@ function guardarArchivo_(d, carpeta, nombre) {
 
 /** Texto de una imagen o PDF con el OCR de Google Drive (usa un documento temporal que se borra). */
 function ocr_(blob) {
-  var doc = Drive.Files.create({name: 'lectura-temporal', mimeType: 'application/vnd.google-apps.document'}, blob, {ocrLanguage: 'es', fields: 'id'});
+  var doc = Drive.Files.create({name: 'lectura-temporal', mimeType: 'application/vnd.google-apps.document', parents: [carpeta_('COMPROBANTES').getId()]}, blob, {ocrLanguage: 'es', fields: 'id'});
   try { return DocumentApp.openById(doc.id).getBody().getText(); }
   finally { try { Drive.Files.remove(doc.id); } catch (e) { try { DriveApp.getFileById(doc.id).setTrashed(true); } catch (x) { /* nada */ } } }
 }
