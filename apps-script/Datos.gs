@@ -260,7 +260,7 @@ function idArchivo_(v) { var m = txt_(v).match(/(?:\/d\/|id=)([-\w]{25,})/) || t
 // ===================================================================
 
 var PESOS = '$#,##0;[RED]-$#,##0';
-var COLOR = {marca: '#4b1a3f', suave: '#f3edf2', verde: '#d7ecdc', amarillo: '#fdf0c4', naranja: '#fbdcc0', rojo: '#f6cccb', gris: '#ececef', texto: '#2a1a28', tenue: '#7a6b78'};
+var COLOR = {marca: '#2b3480', suave: '#edf0fa', verde: '#d7ecdc', amarillo: '#fdf0c4', naranja: '#fbdcc0', rojo: '#f6cccb', gris: '#ececef', texto: '#1a1d36', tenue: '#6a6f8c'};
 
 function colorEstado_(estado) {
   var e = String(estado || '').toUpperCase();

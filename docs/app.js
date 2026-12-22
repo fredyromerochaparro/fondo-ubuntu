@@ -134,16 +134,19 @@ document.addEventListener('input', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.d && Date.now() - S.t > 120000) refrescarVista(true); });
 
 // ------------------------------------------------------------------ entrada
-/** La rueda del fondo: un tramo por cupo. clases = arreglo con la clase de cada tramo. */
+// Los tramos llenos toman los colores del logo, de un extremo al otro de la rueda.
+const LOGO = [[117, 109, 235], [58, 82, 205], [27, 102, 186], [46, 196, 194], [85, 202, 186]];
+const tinte = f => { const x = Math.min(Math.max(f, 0), .9999) * (LOGO.length - 1), i = Math.floor(x); return 'rgb(' + LOGO[i].map((v, k) => Math.round(v + (LOGO[i + 1][k] - v) * (x - i))).join(' ') + ')'; };
+/** La rueda del fondo: un tramo por cupo. clases = «lleno», «tarde» o vacío por cada tramo. */
 function rueda(clases, centro) {
   const n = Math.max(clases.length, 1), paso = 360 / n, hueco = n > 1 ? Math.min(3.4, paso * .22) : 0, R = 86, pt = g => { const a = (g - 90) * Math.PI / 180; return (100 + R * Math.cos(a)).toFixed(2) + ' ' + (100 + R * Math.sin(a)).toFixed(2); };
-  return `<div class="rueda"><svg viewBox="0 0 200 200" aria-hidden="true">${clases.map((c, i) => `<path class="${c}" d="M${pt(i * paso + hueco / 2)}A${R} ${R} 0 0 1 ${pt((i + 1) * paso - hueco / 2)}"/>`).join('')}</svg>${centro ? `<div class="centro">${centro}</div>` : ''}</div>`;
+  return `<div class="rueda"><svg viewBox="0 0 200 200" aria-hidden="true">${clases.map((c, i) => `<path class="${c}"${c === 'lleno' ? ` style="stroke:${tinte(i / Math.max(n - 1, 1))}"` : ''} d="M${pt(i * paso + hueco / 2)}A${R} ${R} 0 0 1 ${pt((i + 1) * paso - hueco / 2)}"/>`).join('')}</svg>${centro ? `<div class="centro">${centro}</div>` : ''}</div>`;
 }
 const tramos = L => L.flatMap(([n, c]) => Array(Math.max(0, n)).fill(c));
 
 function entrada(mensaje) {
   $('#cabeza').hidden = true; $('#pestanas').hidden = true; cerrarHoja();
-  mostrar(`<div class="entrada">${rueda(tramos([[5, 'mio'], [2, 'maiz'], [14, '']]))}<h1>${esc(FONDO.nombre)}</h1><p>Entra con tu celular y tu PIN.</p>
+  mostrar(`<div class="entrada"><h1 class="logo"><img src="iconos/logo.svg" width="236" height="128" alt="${esc(FONDO.nombre)}"></h1><p>Entra con tu celular y tu PIN.</p>
     ${mensaje ? `<div class="franja">${esc(mensaje)}</div>` : ''}
     <form id="fEntrar"><label class="campo">Celular<input id="eCel" type="tel" inputmode="numeric" autocomplete="username" maxlength="16" required value="${esc(leer('celular') || '')}"></label>
     <label class="campo">PIN<input id="ePin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required></label>
@@ -215,7 +218,7 @@ const filaPago = o => `<div class="fila"><div>${esc(o.texto)}<div class="nota">$
 V.inicio = {raiz: true, titulo: () => 'Hola, ' + S.d.yo.corto.split(' ')[0], pinta() {
   const d = S.d, y = d.yo, P = pendientes(datosMios()), ya = P.filter(o => o.cuando !== 'luego'), debe = suma(ya, o => o.valor), venc = suma(P.filter(o => o.cuando === 'vencido'), o => o.valor), luego = P.filter(o => o.cuando === 'luego');
   const otros = d.fondo.cupos - y.cupos;
-  return `${rueda(tramos([[y.cupos, 'mio'], [otros, '']]), `<span class="nota">Tu capital</span><span class="cifra">${pesos(y.acumulado)}</span>`)}
+  return `${rueda(tramos([[y.cupos, 'lleno'], [otros, '']]), `<span class="nota">Tu capital</span><span class="cifra">${pesos(y.acumulado)}</span>`)}
     <p class="leyenda">${y.cupos === 1 ? 'Tienes 1 cupo' : `Tienes ${y.cupos} cupos`} de los ${d.fondo.cupos} del fondo</p>
     ${venc > 0 ? `<div class="franja mal">Tienes ${pesos(venc)} vencidos.</div>` : ''}
     <section class="bloque"><h2>${ya.length ? 'Por pagar' : 'Estás al día'}</h2>${ya.length ? `<div class="lista">${ya.map(filaPago).join('')}</div>${ya.length > 1 && debe > 0 ? `<div class="fila"><div><b>Total</b></div><div class="der monto">${pesos(debe)}</div></div>` : ''}` : '<p class="nota">No tienes pagos para estos días.</p>'}
@@ -439,7 +442,7 @@ A.retirarReporte = async el => { if (!(await preguntar('Retirar el reporte', 'El
 V.fondo = {raiz: true, titulo: 'El fondo', pinta() {
   const f = S.d.fondo, m = f.mes, faltan = m.total - m.pagados - m.vencidos, max = Math.max(1, ...f.flujo.map(x => Math.max(x.ingresos, x.egresos)));
   const produjo = [['Intereses de los préstamos', f.intereses], ['Actividades', f.eventosNeto], ['Multas', f.multas], ['Intereses de la cuenta', f.rendimientos], ['Otros', f.otros], ['Gastos', -f.gastos]].filter(x => Math.abs(x[1]) > .5);
-  return `${m.exento ? rueda(tramos([[m.total, 'maiz']]), `<span class="cifra" style="font-size:24px">${mayus(periodo(m.periodo))}</span><span class="nota">sin ahorro</span>`) : rueda(tramos([[m.pagados, 'pago'], [m.vencidos, 'tarde'], [faltan, '']]), `<span class="cifra">${m.pagados} de ${m.total}</span><span class="nota">cupos pagos en ${periodo(m.periodo)}</span>`)}
+  return `${m.exento ? rueda(tramos([[m.total, 'lleno']]), `<span class="cifra" style="font-size:24px">${mayus(periodo(m.periodo))}</span><span class="nota">sin ahorro</span>`) : rueda(tramos([[m.pagados, 'lleno'], [m.vencidos, 'tarde'], [faltan, '']]), `<span class="cifra">${m.pagados} de ${m.total}</span><span class="nota">cupos pagos en ${periodo(m.periodo)}</span>`)}
     <section class="bloque"><h2>Dónde está el dinero</h2><div class="pares"><div><span>En la cuenta</span><span>${pesos(f.caja)}</span></div><div><span>Prestado</span><span>${pesos(f.cartera)}</span></div>${f.anticipos > .5 ? `<div><span>Por devolver al fondo</span><span>${pesos(f.anticipos)}</span></div>` : ''}<div class="suma"><span>Total</span><span>${pesos(f.caja + f.cartera + f.anticipos)}</span></div></div><p class="nota" style="margin-top:8px">Para prestar hay <b>${pesos(f.disponible)}</b>. Se guarda una reserva solidaria de ${pesos(f.reserva)}.</p></section>
     <section class="bloque"><h2>Lo que ha producido</h2><div class="pares">${produjo.map(x => `<div><span>${x[0]}</span><span>${pesos(x[1])}</span></div>`).join('')}<div class="suma"><span>Utilidades</span><span>${pesos(suma(produjo, x => x[1]))}</span></div></div><p class="nota" style="margin-top:8px">Se reparten por cupo entre los ${f.asociados} asociados.</p></section>
     ${f.eventos.length ? `<section class="bloque"><h2>Actividades</h2>${f.eventos.map(e => `<div class="fila"><div>${esc(mayus(e.nombre.toLowerCase()))}<div class="nota">Entraron ${pesos(e.ingresos)} y se gastaron ${pesos(e.gastos)}</div></div><div class="der monto">${pesos(e.ingresos - e.gastos)}</div></div>`).join('')}</section>` : ''}

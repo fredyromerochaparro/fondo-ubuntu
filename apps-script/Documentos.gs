@@ -56,10 +56,17 @@ function leerComprobante(texto, cuenta) {
   if (!f) { p = low.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); if (p) f = [+p[1], +p[2], +p[3]]; }
   if (!f) { p = low.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/); if (p) f = [+p[3], +p[2], +p[1]]; }
   if (f && f[1] >= 1 && f[1] <= 12 && f[2] >= 1 && f[2] <= 31) res.fecha = f[0] + '-' + dosD_(f[1]) + '-' + dosD_(f[2]);
-  var refs = [/referencia(?:\s*no\.?)?\s*[:\n ]\s*([A-Z0-9][A-Z0-9-]{5,})/i, /comprobante\s*no\.?\s*[:\n ]?\s*([A-Z0-9]{6,})/i,
+  // Referencia: primero las formas propias de cada banco (el OCR suele separar los rótulos de sus valores), luego los rótulos y, si no, el número más largo.
+  var refs = [/\b(\d{8,}ENT\d{6,})\b/i, /comprobante[^\n]*\n?\s*(\d{20,})/i, /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-?\s*[0-9a-f]{12})\b/i,
+    /referencia(?:\s*no\.?)?\s*[:\n ]\s*([A-Z0-9][A-Z0-9-]{5,})/i, /comprobante\s*no\.?\s*[:\n ]?\s*([A-Z0-9]{6,})/i,
     /n[uú]mero de (?:aprobaci[oó]n|transacci[oó]n|comprobante)\s*[:\n ]\s*([A-Z0-9-]{5,})/i, /nro\.? de opera\S*\s*[:\n ]?\s*([0-9A-Z]{8,})/i,
-    /autorizaci[oó]n\s*[:\n ]\s*([0-9]{8,})/i, /id transacci[oó]n\s*[:\n ]\s*([0-9A-Z]{8,})/i];
-  for (var i = 0; i < refs.length; i++) { var x = t.match(refs[i]); if (x) { res.referencia = x[1].trim().slice(0, 60); break; } }
+    /autorizaci[oó]n\s*[:\n ]\s*([0-9]{8,})/i, /id transacci[oó]n\s*[:\n ]\s*([0-9A-Z]{8,})/i,
+    /de aprobaci[oó]n[\s\S]{0,20}?\b(\d{6,12})\b/i, /n[ro]+\.? de transacci[oó]n[\s\S]{0,30}?\b(\d{6,9})\b/i];
+  for (var i = 0; i < refs.length && !res.referencia; i++) {
+    var x = t.match(refs[i]), r = x ? x[1].replace(/\s/g, '').slice(0, 60) : '';
+    if (/\d{3}/.test(r) || /^[A-Z]{2}\w{8,}$/.test(r)) res.referencia = r;
+  }
+  if (!res.referencia) res.referencia = (t.match(/\d{14,}/g) || []).sort(function (a, b) { return b.length - a.length; })[0] || '';
   // ¿Fue a la cuenta del fondo? Se busca la llave, el número de cuenta o el nombre del titular (los bancos suelen taparlo con asteriscos).
   if (cuenta && t.trim()) {
     var plano = low.replace(/[^a-z0-9@*]/g, ''), ok = false;
@@ -191,9 +198,18 @@ function tablaHtml_(enc, filas) {
   return '<table><tr>' + enc.map(function (e) { return '<th>' + h_(e) + '</th>'; }).join('') + '</tr>' +
     filas.map(function (f) { return '<tr>' + f.map(function (v) { return '<td' + (/^-?\$/.test(String(v)) ? ' class="n"' : '') + '>' + h_(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
 }
+/** Logo para los PDF: se toma de la app y se guarda en caché. Si no se puede traer, el PDF sale sin logo. */
+function logoPdf_() {
+  var c = CacheService.getScriptCache(), u = config_('URL_APP'), d = c.get('logo');
+  if (d === null && /^https:/.test(u)) {
+    try { var r = UrlFetchApp.fetch(u.replace(/\/?$/, '/') + 'iconos/logo-pdf.png', {muteHttpExceptions: true}); d = r.getResponseCode() === 200 ? Utilities.base64Encode(r.getBlob().getBytes()) : ''; } catch (e) { d = ''; }
+    c.put('logo', d, d ? 21600 : 600);
+  }
+  return d ? '<p style="text-align:center"><img width="150" src="data:image/png;base64,' + d + '"></p>' : '';
+}
 function pdf_(cuerpo) {
-  return HtmlService.createHtmlOutput('<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:11pt;color:#2a1a28}h1{font-size:18pt;color:#4b1a3f;margin:0 0 4pt}h2{font-size:12.5pt;color:#4b1a3f;margin:16pt 0 4pt}' +
-    'table{border-collapse:collapse;width:100%}th{background:#4b1a3f;color:#fff;text-align:left;padding:5pt;font-size:10pt}td{padding:4.5pt 5pt;border-bottom:0.5pt solid #d9ccd6;font-size:10pt}td.n{text-align:right}p{margin:4pt 0}</style></head><body>' + cuerpo + '</body></html>').getAs('application/pdf');
+  return HtmlService.createHtmlOutput('<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:11pt;color:#1a1d36}h1{font-size:18pt;color:#2b3480;margin:0 0 4pt}h2{font-size:12.5pt;color:#2b3480;margin:16pt 0 4pt}' +
+    'table{border-collapse:collapse;width:100%}th{background:#2b3480;color:#fff;text-align:left;padding:5pt;font-size:10pt}td{padding:4.5pt 5pt;border-bottom:0.5pt solid #d2d8f1;font-size:10pt}td.n{text-align:right}p{margin:4pt 0}</style></head><body>' + logoPdf_() + cuerpo + '</body></html>').getAs('application/pdf');
 }
 
 /** Estado de cuenta de un asociado en PDF. */

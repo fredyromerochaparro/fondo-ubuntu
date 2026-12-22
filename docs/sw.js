@@ -1,6 +1,6 @@
 /* Guarda los archivos de la app para que abra rápido y sin conexión. Los datos del fondo nunca pasan por aquí. */
-const VERSION = 'fondo-1.0.1';
-const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'config.js', 'app.js', 'gestion.js', 'arranque.js', 'manifest.webmanifest', 'fuentes/gabarito.woff2', 'iconos/icono-32.png', 'iconos/icono-180.png', 'iconos/icono-192.png'];
+const VERSION = 'fondo-1.1.0';
+const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'config.js', 'app.js', 'gestion.js', 'arranque.js', 'manifest.webmanifest', 'fuentes/gabarito.woff2', 'iconos/logo.svg', 'iconos/icono-32.png', 'iconos/icono-180.png', 'iconos/icono-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(a => new Request(a, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(L => Promise.all(L.filter(k => k.startsWith('fondo-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

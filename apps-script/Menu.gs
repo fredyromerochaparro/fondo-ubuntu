@@ -75,7 +75,7 @@ function configurarHojas() {
     h.getRange(1, 1, 1, n).setValues([d.cols]).setFontWeight('bold').setBackground(COLOR.marca).setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
     h.setFrozenRows(1);
     d.anchos.forEach(function (a, i) { h.setColumnWidth(i + 1, a); });
-    h.setTabColor('#c9b3c3');
+    h.setTabColor('#55caba');
   });
   var R = function (k, nombre) { var h = hoja_(k); return h.getRange(2, col_(k, nombre), h.getMaxRows() - 1, 1); };
   var lista = function (v, libre) { return SpreadsheetApp.newDataValidation().requireValueInList(v, true).setAllowInvalid(!!libre).build(); };
